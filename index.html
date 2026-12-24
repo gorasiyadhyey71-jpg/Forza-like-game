@@ -1,0 +1,51 @@
+name: Build Dhyey Horizon APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Game Files
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare Web Assets
+        run: |
+          mkdir -p www
+          cp index.html www/
+          cp *.glb www/ 2>/dev/null || true
+          cp *.jpg www/ 2>/dev/null || true
+          cp *.png www/ 2>/dev/null || true
+
+      - name: Initialize Capacitor Android Project
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Dhyey Horizon" "com.dhyey.horizon" --web-dir=www
+          npx cap add android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Dhyey Horizon APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dhyey-Horizon-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
